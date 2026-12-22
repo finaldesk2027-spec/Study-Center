@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Study Center</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study Center">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d2a2f;--mut:#667378;--line:#dcdad2;--ok:#2f7d5b;--warn:#c98a12;--bad:#b3392f;--acc:#1f4e6b}
+@media(prefers-color-scheme:dark){:root{--bg:#161b1d;--card:#20282b;--ink:#e8ecec;--mut:#98a5a8;--line:#333e42;--ok:#5dbb92;--warn:#e0aa3e;--bad:#e5766c;--acc:#7fb6d6}}
+*{box-sizing:border-box}
+body{margin:0 auto;padding-top:calc(12px + env(safe-area-inset-top,0px))!important;background:var(--bg);color:var(--ink);font:15px/1.45 Georgia,'Times New Roman',serif;padding:12px;max-width:900px}
+h1{font-size:20px;margin:4px 0 10px}h2{font-size:16px;margin:18px 0 8px;display:flex;justify-content:space-between;align-items:center}
+nav{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;border-radius:6px;cursor:pointer}
+nav button.on,.btn.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.d{color:var(--bad);border-color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.k{background:var(--card);border:1px solid var(--line);padding:10px;border-radius:6px}
+.k b{display:block;font-size:22px}.k span{color:var(--mut);font-size:13px}
+.k.tap{border-color:var(--acc);cursor:pointer}
+.row{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);padding:10px;border-radius:6px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:pointer}
+.row.w{border-left-color:var(--warn)}.row.b{border-left-color:var(--bad)}.row.o{border-left-color:var(--ok)}
+small,.mut{color:var(--mut);font-size:13px}small{display:block}
+a{color:var(--acc)}
+.chips span{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:2px 10px;margin:3px;font-size:14px}
+input,select,textarea{font:inherit;width:100%;padding:8px;margin:3px 0 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+label{font-size:13px;color:var(--mut)}
+.hide{display:none!important}
+#login{min-height:85vh;display:flex;align-items:center;justify-content:center}
+.lcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;width:100%;max-width:340px}.msg{color:var(--bad);margin:6px 0}
+.mini{padding:5px 9px;font-size:13px}
+#mod{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:90%;overflow:auto;border-radius:12px 12px 0 0;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.sheet h3{margin:0 0 6px;font-size:18px;display:flex;justify-content:space-between}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:2px 8px;margin:8px 0}.kv span:nth-child(odd){color:var(--mut)}
+.pay{border-top:1px solid var(--line);padding:6px 0;display:flex;justify-content:space-between;font-size:14px}
+.bar{display:flex;gap:8px;margin:12px 0 0}.bar{flex-wrap:wrap}.bar button{flex:1 1 40%}
+#over,#soon{max-height:350px;overflow-y:auto}
+#expList{max-height:540px;overflow-y:auto}
+.xb{padding:3px 8px;font-size:12px;margin-left:8px}
+.prev{background:var(--card);border:1px dashed var(--acc);padding:8px;border-radius:6px;margin-bottom:10px}
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1}.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bd{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
+</style>
+</head>
+<body>
+<div id="login" class="hide"><div class="lcard"><h1>Study center</h1><div class="mut" style="margin-bottom:10px">Sign in to continue</div>
+  <label>Name</label><input id="lName" autocomplete="username">
+  <label>Password</label><input id="lPass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+  <div class="msg" id="lErr"></div><button class="btn p" id="lBtn" style="width:100%" onclick="doLogin()">Sign in</button></div></div>
+<div id="app" class="hide">
+<h1>Study center subscriptions</h1>
+<div class="mut" style="margin:-4px 0 10px"><span id="who"></span> · <a href="#" onclick="logout();return false">Log out</a></div>
+<nav>
+  <button id="t-dash" class="on" onclick="tab('dash')">Dashboard</button>
+  <button id="t-list" onclick="tab('list')">Students</button>
+  <button id="t-fin" onclick="tab('fin')">Finance</button>
+  <button id="t-add" onclick="tab('add')">Add student</button>
+</nav>
+
+<div id="dash">
+  <div class="grid" id="kpis"></div>
+  <h2>Overdue <button class="btn mini" onclick="pdf('over')">Download PDF</button></h2><div id="over"></div>
+  <h2>Due within 5 days <button class="btn mini" onclick="pdf('soon')">Download PDF</button></h2><div id="soon"></div>
+</div>
+
+<div id="list" class="hide">
+  <div class="seg"><button id="m-act" class="on" onclick="setMode('act')">Active</button><button id="m-left" onclick="setMode('left')">Left students</button></div>
+  <input id="q" placeholder="Search name, phone, course or slot" oninput="renderList()">
+  <div id="all"></div>
+</div>
+
+<div id="fin" class="hide">
+  <label>Month</label><select id="month" onchange="MONTH=this.value;renderFin()"></select>
+  <div class="grid" id="fk"></div>
+  <h2>Add expense</h2>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div><label>Date</label><input id="eDate" type="date"></div>
+    <div><label>Category</label><select id="eCat"><option>Rent</option><option>Electricity</option><option>Internet</option><option>Salary</option><option>Cleaning</option><option>Maintenance</option><option>Stationery</option><option>Other</option></select></div>
+    <div><label>Amount</label><input id="eAmt" type="number"></div>
+    <div><label>Mode</label><select id="eMode"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank</option></select></div>
+  </div>
+  <label>Description</label><input id="eDesc">
+  <div class="msg" id="eErr"></div>
+  <button class="btn p" onclick="saveExp()">Save expense</button>
+  <h2>Expenses by category <button class="btn mini" onclick="pdfFin()">Download PDF report</button></h2><div id="byCat"></div>
+  <h2>Expense entries <span class="mut" id="expCount"></span></h2><div id="expList"></div>
+</div>
+
+<div id="add" class="hide">
+  <label>Name</label><input id="Name">
+  <label>Phone</label><input id="Phone" type="tel" oninput="checkPhone()"><div id="match"></div>
+  <label>Address</label><textarea id="Address" rows="2"></textarea>
+  <label>Course</label><input id="Course" placeholder="e.g. NEET, CA, UPSC">
+  <label>Slot (table number)</label><select id="Slot"></select>
+  <label>Subscription start date</label><input id="StartDate" type="date" onchange="aPrev()">
+  <div id="planBox"></div>
+  <label>Amount paid</label><input id="Amount" type="number">
+  <div class="prev" id="aPrev"></div>
+  <label>Payment mode</label>
+  <select id="Mode"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank</option></select>
+  <label>Notes (optional)</label><input id="Notes">
+  <div class="msg" id="err"></div>
+  <button class="btn p" onclick="save()">Save student</button>
+</div>
+
+</div>
+<div id="mod" class="hide" onclick="if(event.target===this)closeMod()"><div class="sheet" id="sheet"></div></div>
+
+<script>
+/* ===== STEP 2 OF SETUP: paste your Apps Script Web app URL between the quotes (it ends with /exec) ===== */
+const SERVER_URL = 'https://script.google.com/macros/s/AKfycbwcbhqZhJXye9D4FJHTtlBiWLJTHQ8UAFnmeqcUTbNZq3br7xgiuSiMw_dDARasaPra/exec';
+/* ===== nothing else in this file needs editing ===== */
+(function(){
+  function call(fn, args){
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(SERVER_URL))
+      return Promise.reject(new Error('Server link is not set. Open index.html and paste your Apps Script Web app URL at the top.'));
+    return fetch(SERVER_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ fn: fn, args: args }) })
+      .then(r => r.json().catch(() => { throw new Error('The server gave an unexpected reply. Check the deployment settings (Execute as: Me, Access: Anyone).'); }))
+      .then(j => { if (!j.ok) throw new Error(j.error || 'Request failed'); return j.data; })
+      .catch(e => { throw (e instanceof TypeError ? new Error('Could not reach the server. Check your internet connection and the Web app URL.') : e); });
+  }
+  function mk(ok, bad){ return new Proxy({}, { get: (_, k) => {
+    if (k === 'withSuccessHandler') return h => mk(h, bad);
+    if (k === 'withFailureHandler') return h => mk(ok, h);
+    return (...a) => { call(String(k), a).then(r => { if (ok) ok(r); }, e => { if (bad) bad(e); else alert(e.message); }); };
+  }}); }
+  window.google = { script: { run: mk(null, null) } };
+})();
+</script>
+<script>
+let D = null, MONTH = '', leftArm = false;
+let TOKEN = '', USER = '';
+/* Every server call goes through api(token, action, args); the server rejects it without a valid sign-in. */
+function mkApi(ok, bad){ return new Proxy({}, { get: (_, k) => {
+  if (k === 'withSuccessHandler') return h => mkApi(h, bad);
+  if (k === 'withFailureHandler') return h => mkApi(ok, h);
+  return (...a) => google.script.run.withSuccessHandler(ok || (() => {}))
+    .withFailureHandler(e => {
+      if (/AUTH_REQUIRED/.test((e && e.message) || '')) { showLogin('Your session expired. Please sign in again.'); return; }
+      if (bad) bad(e); else alert((e && e.message) || e);
+    }).api(TOKEN, k, a);
+}}); }
+const API = mkApi(null, null);
+function showLogin(msg){
+  TOKEN = ''; USER = ''; D = null; closeMod();
+  try { sessionStorage.removeItem('sc_s'); } catch (e) {}
+  $('app').classList.add('hide'); $('login').classList.remove('hide'); $('lErr').textContent = msg || '';
+}
+function enter(){ $('login').classList.add('hide'); $('app').classList.remove('hide'); $('who').textContent = 'Signed in as ' + USER; load(); }
+function doLogin(){
+  $('lErr').textContent = ''; $('lBtn').disabled = true;
+  google.script.run.withSuccessHandler(r => {
+    TOKEN = r.token; USER = r.name; $('lBtn').disabled = false; $('lPass').value = '';
+    try { sessionStorage.setItem('sc_s', JSON.stringify(r)); } catch (e) {}
+    enter();
+  }).withFailureHandler(e => { $('lBtn').disabled = false; $('lErr').textContent = (e && e.message) || 'Could not sign in'; })
+    .login($('lName').value, $('lPass').value);
+}
+function logout(){ const t = TOKEN; if (t) google.script.run.logout(t); showLogin(''); }
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const ds = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd = s => { const a = s.split('-').map(Number); return new Date(a[0],a[1]-1,a[2]); };
+const addD = (s,n) => { const d = pd(s); d.setDate(d.getDate()+n); return ds(d); };
+const TODAY = ds(new Date());
+const MON = () => (D && D.monthly) || 2000, DAY = () => (D && D.daily) || 200;
+const lastPay = id => D.payments.filter(p => p.StudentID === id).sort((a,b) => String(b.From).localeCompare(String(a.From)))[0];
+const span = p => Math.round((pd(p.To) - pd(p.From)) / 86400000);
+const planText = id => { const p = lastPay(id); return !p ? '-' : p.Plan === 'Daily' ? 'Per day · ' + span(p) + ' days' : 'Monthly'; };
+function planHtml(p){
+  return `<label>Plan</label><select id="${p}Plan" onchange="planCalc('${p}')"><option value="Monthly">Monthly · ${inr(MON())} (30 days)</option><option value="Daily">Per day · ${inr(DAY())} a day</option></select>
+  <div id="${p}DaysBox" class="hide"><label>Number of days</label><input id="${p}Days" type="number" min="1" value="7" oninput="planCalc('${p}')"></div>`;
+}
+const planDays = p => $(p+'Plan').value === 'Daily' ? Math.max(1, Math.floor(Number($(p+'Days').value) || 1)) : 30;
+function planCalc(p){
+  const daily = $(p+'Plan').value === 'Daily';
+  $(p+'DaysBox').classList.toggle('hide', !daily);
+  $(p === 'r' ? 'rAmt' : 'Amount').value = daily ? planDays(p) * DAY() : MON();
+  if (p === 'r') rPrev(); else aPrev();
+}
+function aPrev(){ const f = $('StartDate').value; $('aPrev').textContent = f ? 'Subscription runs ' + f + ' to ' + addD(f, planDays('')) + ' (' + planDays('') + ' days)' : ''; }
+const inr = n => '₹' + Number(n||0).toLocaleString('en-IN');
+const mlabel = m => m === 'all' ? 'All time' : new Date(+m.slice(0,4), +m.slice(5,7)-1, 1).toLocaleString('en',{month:'long',year:'numeric'});
+
+function tab(n){ ['dash','list','fin','add'].forEach(x => { $(x).classList.toggle('hide', x !== n); $('t-'+x).classList.toggle('on', x === n); }); }
+function load(){ API.withSuccessHandler(d => { D = d; if (!MONTH) MONTH = TODAY.slice(0,7); render(); })
+  .withFailureHandler(e => { $('kpis').innerHTML = '<div class="msg" style="grid-column:1/-1">Could not load data: ' + esc(e.message) + '</div>'; }).getData(); }
+function apply(d){ D = d; render(); }
+function openMod(h){ $('sheet').innerHTML = h; $('mod').classList.remove('hide'); }
+function closeMod(){ $('mod').classList.add('hide'); leftArm = false; }
+
+function status(s){ return s.daysLeft < 0 ? ['b', Math.abs(s.daysLeft)+' days overdue'] : s.daysLeft === 0 ? ['w','due today'] : [s.daysLeft <= D.warn ? 'w' : 'o', s.daysLeft+' days left']; }
+function card(s){
+  const [cls, when] = status(s);
+  return `<div class="row ${cls}" onclick="openStudent('${s.ID}')"><div><b>${esc(s.Name)}</b> · slot ${esc(s.Slot)}
+    <small>${esc(s.Course)} · due ${esc(s.DueDate)} (${when})</small></div>
+    <button class="btn mini p" onclick="event.stopPropagation();openRenew('${s.ID}')">Renew</button></div>`;
+}
+const lists = () => ({
+  over: D.students.filter(s => s.daysLeft < 0).sort((a,b) => a.daysLeft - b.daysLeft),
+  soon: D.students.filter(s => s.daysLeft >= 0 && s.daysLeft <= D.warn).sort((a,b) => a.daysLeft - b.daysLeft)
+});
+const inM = (x, m) => m === 'all' || String(x.Date).slice(0,7) === m;
+const sum = a => a.reduce((t,x) => t + Number(x.Amount), 0);
+
+function render(){
+  const L = lists(), cm = TODAY.slice(0,7);
+  const rev = sum(D.payments.filter(p => inM(p, cm))), exp = sum(D.expenses.filter(e => inM(e, cm)));
+  $('kpis').innerHTML =
+    `<div class="k tap" onclick="openSlots()"><b>${D.students.length} / ${D.total}</b><span>Slots occupied</span></div>` +
+    [['Due in 5 days', L.soon.length], ['Overdue', L.over.length], ['Revenue (month)', inr(rev)], ['Expenses (month)', inr(exp)], ['Net (month)', inr(rev-exp)]]
+    .map(k => `<div class="k"><b>${k[1]}</b><span>${k[0]}</span></div>`).join('') +
+    `<div class="k tap" onclick="openLeft()"><b>${leftIn(cm).length}</b><span>Left this month</span></div>`;
+  $('over').innerHTML = L.over.map(card).join('') || '<small>No overdue students.</small>';
+  $('soon').innerHTML = L.soon.map(card).join('') || '<small>Nobody is due in the next 5 days.</small>';
+  $('Slot').innerHTML = D.free.map(n => `<option>${n}</option>`).join('');
+  if (!$('planBox').innerHTML) { $('planBox').innerHTML = planHtml(''); planCalc(''); }
+  if (!$('StartDate').value) { $('StartDate').value = TODAY; aPrev(); }
+  if (!$('eDate').value) $('eDate').value = TODAY;
+  renderList(); renderFin();
+}
+
+let LM = 'act';
+function setMode(m){ LM = m; renderList(); }
+function leftCard(s){
+  return `<div class="row" onclick="openStudent('${s.ID}')"><div><b>${esc(s.Name)}</b> · was slot ${esc(s.Slot)}
+    <small>${esc(s.Course)} · left on ${esc(s.LeftDate) || 'earlier'}</small></div>
+    <button class="btn mini p" onclick="event.stopPropagation();openRenew('${s.ID}')">Re-admit</button></div>`;
+}
+function renderList(){
+  const q = $('q').value.toLowerCase(), left = D.left || [];
+  $('m-act').textContent = 'Active (' + D.students.length + ')'; $('m-left').textContent = 'Left students (' + left.length + ')';
+  $('m-act').classList.toggle('on', LM === 'act'); $('m-left').classList.toggle('on', LM === 'left');
+  const f = s => [s.Name,s.Phone,s.Course,s.Slot].join(' ').toLowerCase().includes(q);
+  $('all').innerHTML = LM === 'act'
+    ? D.students.filter(f).sort((a,b) => a.daysLeft - b.daysLeft).map(card).join('') || '<small>No students found.</small>'
+    : left.filter(f).sort((a,b) => String(b.LeftDate).localeCompare(String(a.LeftDate))).map(leftCard).join('') || '<small>No left students found.</small>';
+}
+
+/* ---------- Finance ---------- */
+function renderFin(){
+  const ms = {}; ms[TODAY.slice(0,7)] = 1;
+  D.payments.concat(D.expenses).forEach(x => ms[String(x.Date).slice(0,7)] = 1);
+  const keys = ['all'].concat(Object.keys(ms).sort().reverse());
+  if (keys.indexOf(MONTH) < 0) MONTH = TODAY.slice(0,7);
+  $('month').innerHTML = keys.map(k => `<option value="${k}" ${k===MONTH?'selected':''}>${mlabel(k)}</option>`).join('');
+  MONTH = $('month').value;
+  const P = D.payments.filter(p => inM(p, MONTH)), E = D.expenses.filter(e => inM(e, MONTH));
+  $('fk').innerHTML = [['Revenue', sum(P)], ['Expenses', sum(E)], ['Net', sum(P)-sum(E)]]
+    .map(k => `<div class="k"><b>${inr(k[1])}</b><span>${k[0]}</span></div>`).join('');
+  const group = (arr, f) => { const o = {}; arr.forEach(x => o[f(x)] = (o[f(x)]||0) + Number(x.Amount)); return Object.entries(o).sort((a,b) => b[1]-a[1]); };
+  const bd = g => g.map(([k,v]) => `<div class="bd"><span>${esc(k)}</span><b>${inr(v)}</b></div>`).join('') || '<small>Nothing recorded.</small>';
+  $('byCat').innerHTML = bd(group(E, e => e.Category));
+  $('expCount').textContent = '(' + E.length + ')';
+  $('expList').innerHTML = E.slice().sort((a,b) => String(b.Date).localeCompare(String(a.Date))).map(e =>
+    `<div class="pay"><span>${esc(e.Date)} · ${esc(e.Category)}<small>${esc(e.Description)} (${esc(e.Mode)})</small></span>
+     <span style="display:flex;align-items:center"><b>${inr(e.Amount)}</b><button class="btn mini d xb" onclick="askDelExp('${esc(e.ID)}')">Delete</button></span></div>`).join('') || '<small>No expenses in this month.</small>';
+}
+function askDelExp(id){
+  const e = D.expenses.find(x => x.ID === id); if (!e) return;
+  openMod(`<h3>Delete this expense? <button onclick="closeMod()">Close</button></h3>
+    <div class="pay"><span>${esc(e.Date)} · ${esc(e.Category)}<small>${esc(e.Description)} (${esc(e.Mode)})</small></span><b>${inr(e.Amount)}</b></div>
+    <div class="mut" style="margin:10px 0">This removes the entry from the Expenses sheet and cannot be undone.</div>
+    <div class="msg" id="dErr"></div>
+    <div class="bar"><button class="btn" onclick="closeMod()">Cancel</button><button class="btn d" onclick="delExp('${esc(id)}')">Yes, delete</button></div>`);
+}
+function delExp(id){
+  API.withSuccessHandler(d => { apply(d); closeMod(); }).withFailureHandler(e => $('dErr').textContent = e.message).deleteExpense(id);
+}
+function saveExp(){
+  $('eErr').textContent = '';
+  const o = {Date:$('eDate').value, Category:$('eCat').value, Description:$('eDesc').value, Amount:$('eAmt').value, Mode:$('eMode').value};
+  API.withSuccessHandler(d => { $('eAmt').value = ''; $('eDesc').value = ''; apply(d); })
+    .withFailureHandler(e => $('eErr').textContent = e.message).addExpense(o);
+}
+
+/* ---------- Popups ---------- */
+const leftIn = m => (D.left || []).filter(s => String(s.LeftDate).slice(0,7) === m);
+function openLeft(){
+  const l = leftIn(TODAY.slice(0,7)).sort((a,b) => String(b.LeftDate).localeCompare(String(a.LeftDate)));
+  openMod(`<h3>Left this month <button onclick="closeMod()">Close</button></h3>
+    <div class="mut">${l.length} student${l.length===1?'':'s'} · their records are kept, and they are not counted in slots, due lists or PDFs</div>
+    ${l.map(s => `<div class="pay"><span>${esc(s.Name)}<small>${esc(s.Course)} · was slot ${esc(s.Slot)} · <a href="tel:${esc(s.Phone)}">${esc(s.Phone)}</a></small></span><span class="mut">${esc(s.LeftDate)}</span></div>`).join('') || '<small>Nobody has left this month.</small>'}`);
+}
+function openSlots(){
+  const occ = D.students.slice().sort((a,b) => a.Slot - b.Slot);
+  openMod(`<h3>Available slots <button onclick="closeMod()">Close</button></h3>
+    <div class="mut">${D.free.length} free of ${D.total}</div>
+    <div class="chips">${D.free.map(n => `<span>${n}</span>`).join('') || '<small>All slots are taken.</small>'}</div>
+    <h3 style="margin-top:14px;font-size:15px">Occupied</h3>
+    ${occ.map(s => `<div class="bd"><span>Slot ${esc(s.Slot)} · ${esc(s.Name)}</span><span class="mut">${esc(s.DueDate)}</span></div>`).join('')}`);
+}
+
+function openStudent(id){
+  const s = D.students.find(x => x.ID === id) || (D.left || []).find(x => x.ID === id); if (!s) return; leftArm = false;
+  const gone = s.Status === 'Left';
+  const pays = D.payments.filter(p => p.StudentID === id).sort((a,b) => String(b.From).localeCompare(String(a.From)));
+  const moves = (D.slotlog || []).filter(m => m.StudentID === id).sort((a,b) => String(b.Date).localeCompare(String(a.Date)));
+  const banner = gone
+    ? `<div class="row" style="cursor:default"><b>Left on ${esc(s.LeftDate) || 'earlier'}</b><span class="mut">last slot ${esc(s.Slot)}</span></div>`
+    : (() => { const [cls, when] = status(s); return `<div class="row ${cls}" style="cursor:default"><b>${when}</b><span class="mut">due ${esc(s.DueDate)}</span></div>`; })();
+  openMod(`<h3>${esc(s.Name)} <button onclick="closeMod()">Close</button></h3>${banner}
+    <div class="kv"><span>Phone</span><span><a href="tel:${esc(s.Phone)}">${esc(s.Phone)}</a></span>
+      <span>Address</span><span>${esc(s.Address)}</span><span>Course</span><span>${esc(s.Course)}</span>
+      <span>${gone ? 'Last slot' : 'Slot'}</span><span>${esc(s.Slot)}</span><span>Joined</span><span>${esc(s.StartDate)}</span>
+      <span>Plan</span><span>${planText(id)}</span>${s.Notes ? '<span>Notes</span><span>'+esc(s.Notes)+'</span>' : ''}</div>
+    <b>Payments</b>
+    ${pays.map(p => `<div class="pay"><span>${esc(p.Date)} · ${esc(p.Mode)}<small>${esc(p.From)} to ${esc(p.To)} · slot ${esc(p.Slot)}${p.Plan ? ' · ' + esc(p.Plan) : ''}</small></span><b>${inr(p.Amount)}</b></div>`).join('') || '<small>No payments yet.</small>'}
+    ${moves.length ? '<b>Slot changes</b>' + moves.map(m => `<div class="pay"><span>${esc(m.Date)}</span><span>slot ${esc(m.FromSlot)} → ${esc(m.ToSlot)}</span></div>`).join('') : ''}
+    <div class="bar"><button class="btn p" onclick="openRenew('${id}')">${gone ? 'Re-admit' : 'Renew'}</button>
+    <button class="btn" onclick="openEdit('${id}')">Edit details</button>
+    ${gone ? '' : `<button class="btn" onclick="openMove('${id}')">Change slot</button><button class="btn d" id="lbtn" onclick="doLeft('${id}')">Left</button>`}</div>`);
+}
+function doLeft(id){
+  if (!leftArm){ leftArm = true; $('lbtn').textContent = 'Tap again to confirm'; return; }
+  API.withSuccessHandler(d => { apply(d); closeMod(); }).withFailureHandler(e => alert(e.message)).vacate(id);
+}
+
+function openEdit(id){
+  const s = D.students.find(x => x.ID === id) || (D.left || []).find(x => x.ID === id); if (!s) return;
+  openMod(`<h3>Edit details <button onclick="openStudent('${id}')">Back</button></h3>
+    <label>Name</label><input id="edName" value="${esc(s.Name)}">
+    <label>Phone</label><input id="edPhone" type="tel" value="${esc(s.Phone)}">
+    <label>Address</label><textarea id="edAddress" rows="2">${esc(s.Address)}</textarea>
+    <label>Course</label><input id="edCourse" value="${esc(s.Course)}">
+    <label>Notes</label><input id="edNotes" value="${esc(s.Notes)}">
+    <div class="mut" style="margin-bottom:8px">Slot, dates and payments are changed with Renew, Change slot and Re-admit.</div>
+    <div class="msg" id="edErr"></div>
+    <button class="btn p" style="width:100%" onclick="saveEdit('${id}')">Save changes</button>`);
+}
+function saveEdit(id){
+  const o = {id, Name:$('edName').value.trim(), Phone:$('edPhone').value.trim(), Address:$('edAddress').value, Course:$('edCourse').value, Notes:$('edNotes').value};
+  if (!o.Name || !o.Phone) { $('edErr').textContent = 'Name and phone are required'; return; }
+  API.withSuccessHandler(d => { apply(d); openStudent(id); }).withFailureHandler(e => $('edErr').textContent = e.message).editStudent(o);
+}
+function openMove(id){
+  const s = D.students.find(x => x.ID === id); if (!s) return;
+  if (!D.free.length) { openMod(`<h3>${esc(s.Name)} <button onclick="openStudent('${id}')">Back</button></h3><div class="msg">No free slots right now.</div>`); return; }
+  openMod(`<h3>Change slot · ${esc(s.Name)} <button onclick="openStudent('${id}')">Back</button></h3>
+    <div class="mut">Now in slot ${esc(s.Slot)} · ${status(s)[1]} (due ${esc(s.DueDate)})</div>
+    <label>Move to slot</label><select id="mSlot">${D.free.map(n => `<option>${n}</option>`).join('')}</select>
+    <div class="prev">No payment needed. The due date stays ${esc(s.DueDate)}, and slot ${esc(s.Slot)} becomes free straight away.</div>
+    <div class="msg" id="mErr"></div>
+    <button class="btn p" style="width:100%" onclick="saveMove('${id}')">Save slot change</button>`);
+}
+function saveMove(id){
+  API.withSuccessHandler(d => { apply(d); openStudent(id); })
+    .withFailureHandler(e => $('mErr').textContent = e.message).changeSlot({id, slot:$('mSlot').value});
+}
+let RE = false;
+function openRenew(id){
+  const act = D.students.find(x => x.ID === id), s = act || (D.left || []).find(x => x.ID === id); RE = !act;
+  const from = RE ? TODAY : (s.DueDate >= TODAY ? s.DueDate : TODAY), old = Number(s.Slot);
+  let slots = RE ? D.free.slice() : [old].concat(D.free);
+  if (RE && slots.indexOf(old) > 0) slots = [old].concat(slots.filter(n => n !== old));
+  const opts = slots.map((n,i) => `<option value="${n}">${RE ? (n === old ? 'Previous slot ('+n+')' : 'Slot '+n) : (i === 0 ? 'Same slot ('+n+')' : 'Move to slot '+n)}</option>`).join('');
+  if (!slots.length) { openMod(`<h3>${esc(s.Name)} <button onclick="closeMod()">Close</button></h3><div class="msg">All slots are taken. Free a slot first, then re-admit.</div>`); return; }
+  openMod(`<h3>${RE ? 'Re-admit' : 'Renew'} · ${esc(s.Name)} <button onclick="openStudent('${id}')">Back</button></h3>
+    <label>Slot</label><select id="rSlot" onchange="rPrev()">${opts}</select>
+    <label>${RE ? 'Subscription starts on' : 'New subscription starts on'}</label><input id="rFrom" type="date" value="${from}" onchange="rPrev()">
+    ${planHtml('r')}
+    <label>Amount received</label><input id="rAmt" type="number">
+    <label>Payment mode</label><select id="rMode"><option>UPI</option><option>Cash</option><option>Card</option><option>Bank</option></select>
+    <div class="prev" id="rPrev"></div><div class="msg" id="rErr"></div>
+    <button class="btn p" style="width:100%" onclick="saveRenew('${id}')">${RE ? 'Save and re-admit' : 'Save renewal'}</button>`);
+  const lp = lastPay(id);
+  if (lp && lp.Plan === 'Daily') { $('rPlan').value = 'Daily'; $('rDays').value = span(lp) || 7; }
+  planCalc('r');
+}
+function rPrev(){
+  const f = $('rFrom').value; if (!f) return;
+  const note = RE ? 'Slot ' + $('rSlot').value + ' will be reserved and the student becomes active again.'
+    : ($('rSlot').selectedIndex === 0 ? 'Stays on the same slot.' : 'Old slot is released and slot ' + $('rSlot').value + ' is reserved.');
+  $('rPrev').innerHTML = `New period: <b>${f}</b> to <b>${addD(f,planDays('r'))}</b> (${planDays('r')} days)<br><small>${note}</small>`;
+}
+function saveRenew(id){
+  const o = {id, slot:$('rSlot').value, from:$('rFrom').value, amount:$('rAmt').value, mode:$('rMode').value, Plan:$('rPlan').value, Days:$('rDays').value};
+  if (!(Number(o.amount) > 0)) { $('rErr').textContent = 'Enter the amount received'; return; }
+  const run = API.withSuccessHandler(d => { apply(d); openStudent(id); }).withFailureHandler(e => $('rErr').textContent = e.message);
+  if (RE) run.readmit(o); else run.renew(o);
+}
+function checkPhone(){
+  const v = $('Phone').value.replace(/\D/g,''), box = $('match'); box.innerHTML = ''; if (v.length < 6) return;
+  const same = s => String(s.Phone).replace(/\D/g,'') === v;
+  const l = (D.left || []).find(same), a = D.students.find(same);
+  if (l) box.innerHTML = `<div class="prev">${esc(l.Name)} left on ${esc(l.LeftDate) || 'earlier'}. <a href="#" onclick="openStudent('${l.ID}');return false">Open record to re-admit</a></div>`;
+  else if (a) box.innerHTML = `<div class="msg">${esc(a.Name)} is already an active student (slot ${esc(a.Slot)}).</div>`;
+}
+
+/* ---------- Add student ---------- */
+function save(){
+  const o = {};
+  ['Name','Phone','Address','Course','Slot','StartDate','Amount','Mode','Notes','Plan','Days'].forEach(k => o[k] = $(k).value);
+  $('err').textContent = '';
+  API.withSuccessHandler(d => { ['Name','Phone','Address','Course','Notes'].forEach(k => $(k).value=''); $('Plan').value = 'Monthly'; apply(d); planCalc(''); tab('dash'); })
+    .withFailureHandler(e => $('err').textContent = e.message).addStudent(o);
+}
+
+/* ---------- PDF ---------- */
+function savePdf(doc, name){
+  if (window.claude && window.claude.use) window.claude.use('downloads').then(d => d ? d.save({filename:name, data:doc.output('blob')}) : alert('Download is not available here.'));
+  else doc.save(name);
+}
+function pdfFin(){
+  const P = D.payments.filter(p => inM(p, MONTH)), E = D.expenses.filter(e => inM(e, MONTH)).sort((a,b) => String(a.Date).localeCompare(String(b.Date)));
+  const rev = sum(P), exp = sum(E), rs = n => 'Rs. ' + Number(n||0).toLocaleString('en-IN');
+  const doc = new window.jspdf.jsPDF(); let y = 18;
+  const need = n => { if (y + n > 282) { doc.addPage(); y = 18; return true; } return false; };
+  const head = t => { need(16); doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text(t, 14, y); y += 3; doc.setLineWidth(0.3); doc.line(14, y, 196, y); y += 7; doc.setFont('helvetica','normal'); doc.setFontSize(10); };
+  const kv = (a, b, bold) => { need(7); doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.text(a, 14, y); doc.text(b, 196, y, {align:'right'}); y += 7; };
+  doc.setFont('helvetica','bold'); doc.setFontSize(17); doc.text('Monthly report: ' + mlabel(MONTH), 14, y); y += 6;
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.text('Generated on ' + TODAY, 14, y); y += 11; doc.setFontSize(10);
+  head('Summary'); kv('Revenue', rs(rev)); kv('Expenses', rs(exp)); kv('Net profit', rs(rev - exp), true); y += 5;
+  head('Expenses by category');
+  const cats = {}; E.forEach(e => cats[e.Category] = (cats[e.Category] || 0) + Number(e.Amount));
+  const ce = Object.entries(cats).sort((a,b) => b[1] - a[1]);
+  if (!ce.length) kv('No expenses recorded', '');
+  ce.forEach(c => kv(c[0], rs(c[1]))); kv('Total', rs(exp), true); y += 8;
+  head('Expense entries (' + E.length + ')');
+  const th = () => { doc.setFont('helvetica','bold'); doc.text('Date', 14, y); doc.text('Category', 40, y); doc.text('Description', 76, y); doc.text('Mode', 152, y); doc.text('Amount', 196, y, {align:'right'}); doc.setFont('helvetica','normal'); y += 6; };
+  th();
+  if (!E.length) doc.text('No expenses recorded in this period.', 14, y);
+  E.forEach(e => {
+    if (need(7)) th();
+    doc.text(String(e.Date), 14, y); doc.text(String(e.Category).slice(0, 14), 40, y); doc.text(String(e.Description || '').slice(0, 42), 76, y);
+    doc.text(String(e.Mode || ''), 152, y); doc.text(rs(e.Amount), 196, y, {align:'right'}); y += 6;
+  });
+  savePdf(doc, 'finance-report-' + (MONTH === 'all' ? 'all-time' : MONTH) + '.pdf');
+}
+function pdf(kind){
+  const list = lists()[kind], title = kind === 'over' ? 'Overdue students' : 'Students due within 5 days';
+  if (!list.length) { alert('Nothing to export in this list.'); return; }
+  const doc = new window.jspdf.jsPDF();
+  const cols = [['Name',14],['Phone',62],['Course',94],['Slot',126],['Due date',138],['Days',160],['Plan',172]];
+  const head = y => { doc.setFont('helvetica','bold'); doc.setFontSize(9); cols.forEach(c => doc.text(c[0], c[1], y)); doc.setFont('helvetica','normal'); };
+  doc.setFontSize(15); doc.text(title, 14, 16); doc.setFontSize(9); doc.text('Generated on ' + TODAY + ' · ' + list.length + ' students', 14, 22);
+  let y = 32; head(y); y += 7;
+  list.forEach(s => {
+    if (y > 280) { doc.addPage(); y = 16; head(y); y += 7; }
+    [s.Name, s.Phone, s.Course, String(s.Slot), s.DueDate, String(s.daysLeft), planText(s.ID)]
+      .forEach((t,i) => doc.text(String(t).slice(0, [22,14,18,6,12,6,16][i]), cols[i][1], y));
+    y += 7;
+  });
+  const name = (kind === 'over' ? 'overdue-' : 'due-soon-') + TODAY + '.pdf';
+  if (window.claude && window.claude.use) window.claude.use('downloads').then(d => d ? d.save({filename:name, data:doc.output('blob')}) : alert('Download is not available here.'));
+  else doc.save(name);
+}
+(function(){
+  let r = null; try { r = JSON.parse(sessionStorage.getItem('sc_s') || 'null'); } catch (e) {}
+  if (r && r.token) { TOKEN = r.token; USER = r.name; enter(); } else showLogin('');
+})();
+</script>
+</body>
+</html>
